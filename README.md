@@ -177,39 +177,11 @@ python scripts/make_demo.py \
 - **Killing the recorder mid-finalize corrupts the parquet.** `save_episode()` writes the final parquet footer + encodes MP4s in one shot at episode end. Always SIGINT (Ctrl+C) and wait for `[record] dataset finalized` before exiting; do not SIGKILL.
 - **Quest browser caches `vr_app.js`.** When iterating on the WebXR JS, bump the `?v=...` query in `vendor/telegrip/web-ui/index.html` so the headset re-fetches.
 
-## Done / left
+## Status
 
-Done:
+The teleoperation, homing and recording pipeline runs end to end on the real arms. Quest 3 teleop goes through telegrip's WebXR app over LAN or a cloudflared tunnel, and `make_demo` runs the whole record cycle from one command. Recording writes a LeHome-compatible `LeRobotDataset` (12-dim state and action in URDF radians, three cameras), with camera capture decoupled from the control loop and an X+A toggle plus in-VR HUD that works independently of motor writes. Homing uses the raw SDK and recovers from any starting state, and every motor-driving script carries velocity-clamp and force-torque-on guards.
 
-- [x] WebXR teleop end-to-end through telegrip + cloudflared tunnel
-- [x] `scripts/home.py` - robust raw-SDK homing, recovers from any starting state
-- [x] `scripts/record_bimanual.py` - 12-dim URDF-rad state/action + 3 cameras, LeHome-compatible schema
-- [x] X+A button combo + in-VR HUD for recording start/stop
-- [x] Anchor-mode delta tracking so the recorder doesn't slam the arms on toggle
-- [x] Per-joint sign correction (`INVERT` table) for motor/URDF direction mismatches
-- [x] Gripper convention bridging (telegrip 0..45 ↔ lerobot RANGE_0_100)
-- [x] LeHome policy server (`merabro/lehome-r77:v5-gpu`) brought up + dry-run client validated end-to-end
-- [x] Velocity clamp + force-torque-on guards across all motor-driving scripts
-
-To do (resolve open issues first; recording comes after):
-
-Pre-recording fixes:
-
-- [x] Mount RealSense at the sim camera height (~50-60 cm above table) so the policy actually sees the workspace, not just the cloth
-- [x] Aim wrist cameras forward + slightly down so the gripper jaws sit at frame bottom (matching the sim wrist-cam pose)
-- [X] Decouple camera capture from the control loop (background thread) to lift the recorder off the current ~10 Hz floor toward 30 Hz
-- [x] Decouple recording from motor writes (currently the X+A flag gates both - separate them so the operator can teleop without recording every time)
-- [X] Re-calibrate lerobot at the URDF zero pose (or patch telegrip's `SOFollower` boundary) so PyBullet visualisation matches the real arms and anchor mode is no longer needed
-- [x] Confirm per-joint `INVERT` signs across all 12 joints empirically (currently 3 are guessed)
-- [x] Add `make_demo` Python entrypoint that runs the whole record cycle (home → telegrip → tunnel → recorder) from one command
-- [ ] Ship a small Web UI tile that visualises the recording flag + episode counter so the operator doesn't need to read terminal logs
-
-Recording + training (after the above):
-
-- [ ] Record **10 sample fold-shirt demos** end-to-end (smoke check the dataset format + workflow)
-- [ ] Fine-tune the LeHome ACT `act_longer` checkpoint on those 10 demos and run it on the real bots - confirm the loop works (model loads, actions are sane, no schema mismatch) even if it doesn't fold yet
-- [ ] Once the 10-demo loop is healthy, record ~50 high-quality bimanual fold-shirt demos
-- [ ] Fine-tune again on the full 50 and evaluate on the real bots
+The LeHome policy server (`merabro/lehome-r77:v5-gpu`) is up and validated end to end with the dry-run client. Collecting fold-shirt demonstrations and fine-tuning the ACT policy on them is ongoing.
 
 ## Acknowledgments
 
